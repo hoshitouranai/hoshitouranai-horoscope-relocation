@@ -1,0 +1,93 @@
+name: Verify standalone relocation archive
+on:
+  push:
+    branches: ['verify/relocation-alignment-20261205']
+permissions:
+  contents: read
+jobs:
+  restore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 'a09722bdc52446fe99c74fa16b944a8afda42f71'
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Package pinned source
+        run: |
+          mkdir package
+          git archive --format=zip --output=package/HOSHITOURANAI_Relocation_a09722b_LOCKED.zip a09722bdc52446fe99c74fa16b944a8afda42f71
+          cd package
+          sha256sum *.zip | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Relocation-a09722b-LOCKED
+          path: package/
+          compression-level: 0
+          retention-days: 90
+      - uses: actions/download-artifact@v4
+        with:
+          name: Relocation-a09722b-LOCKED
+          path: readback/
+      - name: Verify archive and rebuild distribution
+        run: |
+          (cd readback && sha256sum -c SHA256SUMS)
+          cmp package/*.zip readback/*.zip
+          unzip -q readback/*.zip -d extracted
+          (cd extracted && sha256sum -c --quiet SOURCE_SHA256SUMS.txt)
+          python3 - <<'PY'
+          from hashlib import sha1
+          from pathlib import Path
+          from subprocess import check_output
+          root = Path("extracted")
+          entries = {}
+          for line in check_output(["git", "ls-tree", "-rz", "a09722bdc52446fe99c74fa16b944a8afda42f71"]).split(b"\0"):
+              if not line:
+                  continue
+              meta, path = line.split(b"\t", 1)
+              mode, kind, blob = meta.split()
+              assert kind == b"blob", line
+              entries[path.decode()] = blob.decode()
+          assert {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()} == set(entries)
+          for path, expected in entries.items():
+              data = (root / path).read_bytes()
+              assert sha1(f"blob {len(data)}\0".encode() + data).hexdigest() == expected, path
+          print(f"Verified {len(entries)} source Git blobs")
+          PY
+          git archive --format=zip --output=rebuilt.zip a09722bdc52446fe99c74fa16b944a8afda42f71
+          cmp readback/*.zip rebuilt.zip
+          python3 extracted/restore.py restored
+          cmp extracted/site/dist/style.css restored/dist/style.css
+          npm install --no-save --package-lock=false @napi-rs/canvas@0.1.100
+          node restored/tests/relocation-preview.mjs restored/dist
+      - name: Verify rebuilt layout in Chromium
+        run: |
+          pip install playwright==1.58.0
+          python -m playwright install --with-deps chromium
+          python - <<'PY'
+          import functools, http.server, threading
+          from playwright.sync_api import sync_playwright
+          server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory='restored/dist'))
+          threading.Thread(target=server.serve_forever, daemon=True).start()
+          with sync_playwright() as pw:
+              browser = pw.chromium.launch()
+              page = browser.new_page(viewport={'width':820,'height':900})
+              page.goto(f'http://127.0.0.1:{server.server_port}/', wait_until='domcontentloaded')
+              page.locator('#target-wheel canvas').wait_for(timeout=60000)
+              page.locator('#birth-title').evaluate("e => e.textContent = 'Long location name '.repeat(12)")
+              wheels = [page.locator(f'#{side}-wheel canvas') for side in ('birth', 'target')]
+              for width in (820, 1280):
+                  page.set_viewport_size({'width':width, 'height':900})
+                  a, b = [wheel.bounding_box() for wheel in wheels]
+                  assert abs(a['y'] - b['y']) < 1 and abs(a['width'] - b['width']) < 1, (a,b)
+              page.set_viewport_size({'width':390, 'height':844})
+              assert wheels[1].bounding_box()['y'] > wheels[0].bounding_box()['y']
+              browser.close()
+          print('PASS rebuilt alignment and mobile stacking')
+          PY
