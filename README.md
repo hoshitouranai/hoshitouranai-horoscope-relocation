@@ -40,3 +40,24 @@ in `site/`. See `LICENSE` and
 `site/dist/engine/SWISS-LICENSE.txt`. Source and deployed assets should
 identify the same revision. The HOSHITOURANAI name and logo are brand
 assets.
+
+## Production integration
+
+The alignment rule in `site/dist/style.css` is synchronized with the
+[locked website release](https://github.com/hoshitouranai/hoshitouranai-website/tree/6c6ab51261185b60d5f06750d3554a84491e3916).
+`restore.py` copies this stylesheet from `site/dist/` and checks the
+rebuilt distribution against `DIST_SHA256SUMS.txt`.
+
+The dedicated release has its own browser entry point and renderer.
+To reproduce the official website, restore the full locked website and
+serve its `public/` directory. The relocation host files are in
+`public/apps/horoscope-relocation/`. Keep `public/apps/shared/` available
+at the same relative path for shared wheel controls, degree display,
+and personal data storage. The production app mounts its degree toggle
+before the two-chart grid. Its entry point and shared dependencies
+must come from the same website revision.
+
+The bundled Common Engine v1.3.0 supplies the pinned base data for the
+standalone restoration. The alignment is a relocation host stylesheet
+rule. See the [website release and archive record](https://github.com/hoshitouranai/hoshitouranai-website/blob/224c5402e93d00a1620b2a3759c54f941c31640b/docs/releases/2026-12-05-relocation-alignment.md)
+for the complete website archive, checksums, and verification.

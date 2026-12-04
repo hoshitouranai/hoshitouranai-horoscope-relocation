@@ -1,7 +1,7 @@
 c51b3e1c6bf2e469528d0f06f4e96bdf610d497efdb09f49a5d0df47755c8fe4  ./.gitignore
-5b4dfc78fc31fa9754f4c9d4eb0f8b21296bdc8f40d3891606ddf30fe13c6613  ./DIST_SHA256SUMS.txt
+d358a9075ad885d11b43370e356330e04dad5ce28ea0a06078ec3785b22bbf2d  ./DIST_SHA256SUMS.txt
 0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0  ./LICENSE
-6e696aa63dff81474153329a00de69ea5189fe1d5fc01db33ae64244702dc905  ./README.md
+472651f2072825e85ca9309af495ba568620f6e5174840ea7af871c97ba1e34b  ./README.md
 813403ee699bd2789073250019e94c57aa1a50947f2dccf70a0e64d410121cdb  ./inputs/HOSHITOURANAI_Chart_Points_WORKING.zip
 6f1c71c8c8e2a306bd78cbc1e9e916ccfb0cfe53671f9d8e11d862d3d6742556  ./inputs/HOSHITOURANAI_Common_Engine_v1.3.0_LOCKED.zip
 c11dbf07fdc920fff24eb697ab8fc177c70773960a36d26a34640ea834afc25b  ./inputs/HOSHITOURANAI_Lilith_1900-2100_WORKING.tar.xz
@@ -61,7 +61,7 @@ ca1cf4dc6bcf5a96adedb26b0ab1d84747583689f00d6f3137c8edd47211f8e9  ./site/dist/pn
 27faecabd34c64d52c9079ea8e4aedb35d1a7f1a586bd3d9063da80f0790258c  ./site/dist/points/relocation-house-comparison.mjs
 66284b5da0f603d054f3e7e64ae663ba79a231fbffbf96a3c2e5a3d5ec73c2d3  ./site/dist/relocation-houses.mjs
 5c37226d20a80b0ef78bb474dfc135a65649efcfe3270b5058b982070ad62f6f  ./site/dist/relocation-png.mjs
-ba4c5f450782095d180528c29b4403f3dcb1dd2de4969d3856f88fa8b4e9abee  ./site/dist/style.css
+5419f8c63c404bb617fe388b414c8b5b5880173be2c1b2acc023039941f9b7d9  ./site/dist/style.css
 627b45a30c8cee869bd44a8e8e7345faebe2752cba0aa0c6d3b4cedd5c8b912d  ./site/dist/yearly-ephemeris.mjs
 16803bc1a0630a6abcfcd3aeffb82e3d657893dc273bebc9939aec32414169df  ./site/dist/zodiac-outlines.mjs
 184901ecbb158667a0b7b62eb9685e083bc3182edbecdc3d6d3743192f6a9097  ./site/research/Europe-Helsinki.tzif

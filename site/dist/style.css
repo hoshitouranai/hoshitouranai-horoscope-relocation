@@ -79,3 +79,11 @@ tr[data-changed=true] .house-cell{font-weight:700}
 .png-preview{margin-top:.75rem;padding:.75rem;background:#fff;border:1px solid #ded9ce;border-radius:8px}
 .png-preview summary{cursor:pointer;font-weight:600}
 .png-preview img{display:block;width:100%;height:auto;margin-top:.75rem}
+
+/* Keep both wheel origins aligned even when a city heading wraps. */
+@media (min-width:621px){
+  .charts{grid-template-rows:auto auto 1fr;row-gap:0}
+  .charts>article{display:grid;grid-row:span 3;grid-template-rows:subgrid;min-width:0}
+  .charts>article>h2{overflow-wrap:anywhere}
+  .charts>article>div{min-width:0}
+}
