@@ -4,6 +4,7 @@ on:
     branches: ['verify/relocation-alignment-20261205']
 permissions:
   contents: read
+  actions: read
 jobs:
   restore:
     runs-on: ubuntu-24.04
@@ -19,26 +20,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Package pinned source
-        run: |
-          mkdir package
-          git archive --format=zip --output=package/HOSHITOURANAI_Relocation_a09722b_LOCKED.zip a09722bdc52446fe99c74fa16b944a8afda42f71
-          cd package
-          sha256sum *.zip | tee SHA256SUMS
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Relocation-a09722b-LOCKED
-          path: package/
-          compression-level: 0
-          retention-days: 90
       - uses: actions/download-artifact@v4
         with:
           name: Relocation-a09722b-LOCKED
           path: readback/
+          run-id: 47451074786
+          github-token: '${{ github.token }}'
       - name: Verify archive and rebuild distribution
         run: |
           (cd readback && sha256sum -c SHA256SUMS)
-          cmp package/*.zip readback/*.zip
           unzip -q readback/*.zip -d extracted
           (cd extracted && sha256sum -c --quiet SOURCE_SHA256SUMS.txt)
           python3 - <<'PY'
@@ -64,20 +54,19 @@ jobs:
           cmp readback/*.zip rebuilt.zip
           python3 extracted/restore.py restored
           cmp extracted/site/dist/style.css restored/dist/style.css
-          npm install --no-save --package-lock=false @napi-rs/canvas@0.1.100
-          node restored/tests/relocation-preview.mjs restored/dist
       - name: Verify rebuilt layout in Chromium
         run: |
           pip install playwright==1.58.0
           python -m playwright install --with-deps chromium
           python - <<'PY'
-          import functools, http.server, threading
+          import functools, http.server, threading, struct
+          from pathlib import Path
           from playwright.sync_api import sync_playwright
           server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory='restored/dist'))
           threading.Thread(target=server.serve_forever, daemon=True).start()
           with sync_playwright() as pw:
               browser = pw.chromium.launch()
-              page = browser.new_page(viewport={'width':820,'height':900})
+              page = browser.new_page(viewport={'width':820,'height':900}, accept_downloads=True)
               page.goto(f'http://127.0.0.1:{server.server_port}/', wait_until='domcontentloaded')
               page.locator('#target-wheel canvas').wait_for(timeout=60000)
               page.locator('#birth-title').evaluate("e => e.textContent = 'Long location name '.repeat(12)")
@@ -88,6 +77,13 @@ jobs:
                   assert abs(a['y'] - b['y']) < 1 and abs(a['width'] - b['width']) < 1, (a,b)
               page.set_viewport_size({'width':390, 'height':844})
               assert wheels[1].bounding_box()['y'] > wheels[0].bounding_box()['y']
+              link = page.locator('a[download="hoshitouranai-relocation-1920x1080.png"]:visible').first
+              link.wait_for(timeout=60000)
+              with page.expect_download(timeout=30000) as item:
+                  link.click()
+              header = Path(item.value.path()).read_bytes()[:24]
+              assert header.startswith(b'\x89PNG\r\n\x1a\n')
+              assert struct.unpack('>II', header[16:24]) == (1920,1080)
               browser.close()
-          print('PASS rebuilt alignment and mobile stacking')
+          print('PASS rebuilt alignment, mobile stacking, and downloaded 1920x1080 PNG')
           PY
